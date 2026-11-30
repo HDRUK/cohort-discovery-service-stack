@@ -45,7 +45,7 @@ Status: `todo`, `in progress`, `in review`, `done`, `blocked`.
 | [A3](tickets/A3-api-claims-mapping-file.md) | api | ~~Claims mapping from a mounted file~~ Not needed: D9 mounts a replacement config file instead, in S2 | D9 | not needed |
 | [A4](tickets/A4-api-externally-managed-access.md) | api | Externally managed access: deployment and per-user policy exposed to the web, advisory with activity-log warnings. Merged to `dev` (DP-1261, #367) | – | done |
 | A5 | api | Stop logging request bodies (passwords reach the logs), and enforce retention on `request_audits`, `activity_log` and `nlp_query_logs`. Found in H1, see [personal data inventory](data-protection/personal-data-inventory.md) | – | on hold |
-| [A10](tickets/A10-api-feature-flag-defaults-file.md) | api | Feature flag defaults from `config/features.php`, so the stack sets them in `customisations/api/features.php`. DP-1277 (api #377, open) adds `config/features.php` | – | in progress (DP-1277) |
+| [A10](tickets/A10-api-feature-flag-defaults-file.md) | api | Feature flag defaults from `config/features.php`, set by the stack in `customisations/api/features.php`. API side merged to `dev` (DP-1277, api #377); the stack mounts the file | – | in review |
 | [A6](tickets/A6-api-sso-custodian-provisioning.md) | api | Create custodians from SSO claims, behind a setting, as integrated mode already does. Found in S2 | – | todo |
 | [A7](tickets/A7-api-missing-claim-authoritative.md) | api | Under an authoritative sync, treat a missing groups claim as empty, so removing a user's last group removes their workgroups (D20). Found in S2 | – | todo |
 | [A8](tickets/A8-api-many-to-one-claim-mapping.md) | api | Map several IdP groups or roles to one workgroup or role, e.g. `ukri`, `breathe` and `ncs` to `UK-RESEARCH`. Found in S2. Merged to `dev` (DP-1254, #364) with `config/workgroups.php` | – | done |
@@ -54,6 +54,7 @@ Status: `todo`, `in progress`, `in review`, `done`, `blocked`.
 | [W2](tickets/W2-web-build-and-runtime-variables.md) | web | **Research:** build-time vs run-time variables and their knock-on effects ([findings](web-variables.md)) | – | done |
 | W4 | web | ~~Optional: task URL at run time through `ServerDefaultProvider`~~ Not needed: deployers build the web image with their own URLs (D7) | – | not needed |
 | W5 | web | `Custom403.tsx` reads `APPLICATION_MODE` in the browser, where it's `undefined`, so standalone installs may send "sign in again" to the organisation site instead of `/login`. Check in a browser, then fix upstream. Found in W2 | – | on hold |
+| W6 | web | After a soft navigation to `/login` when the session has already ended, the signed-in header (name, admin menu) stays on screen. Probably the `cacheComponents` route preservation. Reproduce, add a Cypress test, fix upstream | – | todo |
 | [W3](tickets/W3-web-branding-completeness.md) | web | Close the gaps where the web ignores `branding/` (copyright text, favicons, leftover HDR UK strings). The neutral default and build script moved to S8 | D6 | on hold |
 | [N1](tickets/N1-nlp-image-and-config.md) | nlp | Document the NLP's env vars and mounts, and check its Dockerfile. Nothing is published (D2) | – | todo |
 | [S0](tickets/S0-stack-scaffold.md) | stack | Scaffold: submodules, chart and Tiltfile skeletons, `config/` layout | D5 | done |
@@ -67,10 +68,10 @@ Status: `todo`, `in progress`, `in review`, `done`, `blocked`.
 | [S8](tickets/S8-stack-branding-overlay.md) | stack | "Feasibility Tool" neutral branding in `config/branding/`, and the D6 build script used by Tilt | D6 | done |
 | [S9](tickets/S9-stack-user-docs.md) | stack | User docs: a short README, sectioned docs, an MkDocs site | S6 | done |
 | [S10](tickets/S10-stack-docs-restructure.md) | stack | Restructure the user docs after review: one place to read, deploy order, connecting real BUNNYs, one diagram, links to the service docs | S9 | done |
-| [S11](tickets/S11-stack-cluster-readiness.md) | stack | Chart gaps for real clusters: Keycloak `start-dev`, `imagePullSecrets`, vocabulary import from a volume, volumes on uninstall. Found in S10 | S6 | in review |
+| [S11](tickets/S11-stack-cluster-readiness.md) | stack | Chart gaps for real clusters: Keycloak `start-dev`, `imagePullSecrets`, vocabulary import from a volume, volumes on uninstall. Found in S10 | S6 | done |
 | [S12](tickets/S12-stack-tilt-settings.md) | stack | Tilt settings (host ports, Keycloak on or off) in a git-ignored `tilt_config.json` or flags, instead of exported env vars | S1 | done |
 | [S13](tickets/S13-stack-deploy-docs-by-component.md) | stack | Split "Deploy to a cluster" into a page per part: how to build and override the API, web and NLP images, sign-in, the database and vocabulary, and the supporting services | S10 | done |
-| [SD1](tickets/SD1-service-docs-link-to-stack.md) | service docs | Link the general service docs to the stack, and fix their out-of-date pages. Found in S10 | S10 | in review (service docs #25) |
+| [SD1](tickets/SD1-service-docs-link-to-stack.md) | service docs | Link the general service docs to the stack, and fix their out-of-date pages. Found in S10 | S10 | done |
 
 ## Suggested order
 
