@@ -108,7 +108,7 @@ tilt up -- --api-port=18100
 tilt args -- --api-port=18100    # while Tilt is already running
 ```
 
-Use the same ports in the URLs above. Changing the API port also rebuilds the web image, because the task URL the web shows custodians is built in. Changing the Keycloak port on a kept volume needs a [realm re-import](customising/identity-and-access.md#re-import-the-realm).
+Use the same ports in the URLs above. Changing the API port also rebuilds the web image, because the task URL the web shows custodians is built in. Changing the API, web or Keycloak port on a kept volume needs a [realm re-import](customising/identity-and-access.md#re-import-the-realm). The realm stores the API and web URLs it redirects to, and keeps the ones it was first imported with, so sign-in and the provision Job fail until it is re-imported.
 
 The older `CDS_WEB_PORT`, `CDS_API_PORT`, `CDS_NLP_PORT`, `CDS_KEYCLOAK_PORT` and `CDS_KEYCLOAK_ENABLED` environment variables still work, but a flag or `tilt_config.json` wins over them.
 
@@ -145,7 +145,7 @@ tilt up
 
 Delete the secrets file and the volumes together, or neither. MySQL, Keycloak and the synthetic Postgres keep the passwords they were first given, so new credentials won't match old data.
 
-To remove the stack completely, run the reset above without `tilt up`, then `kubectl delete namespace cohort-discovery`.
+To remove the stack completely, run the reset above without `tilt up`, then `kubectl delete namespace cohort-discovery`. Tilt has no single command for this: the volumes are marked to survive `tilt down`, and `tilt down --delete-namespaces` doesn't remove the namespace, because the `Tiltfile` creates it outside Tilt.
 
 The images Tilt built stay in Docker after `tilt down`: the API, NLP and web `ghcr.io/hdruk/cohort-discovery-*` images, tagged `tilt-…`, several GB in all. To remove them by tag (the web images have two tags each, so removing by image ID would fail):
 
