@@ -85,3 +85,7 @@ Usable for local evaluation and development, and installable on a shared cluster
 ## Personal data
 
 The service stores researchers' email addresses, identity-provider claims and activity logs. Read the [personal data inventory](https://hdruk.github.io/cohort-discovery-service-stack/data-protection/personal-data-inventory/) before you run it with real users.
+
+## Licence
+
+[MIT licence](LICENSE).

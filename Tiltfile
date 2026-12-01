@@ -92,7 +92,7 @@ custom_build(
     ignore=['services/web/node_modules', 'services/web/.next'],
 )
 
-k8s_yaml(helm(
+CHART = helm(
     'charts/cohort-discovery',
     name=RELEASE,
     namespace=NAMESPACE,
@@ -105,8 +105,19 @@ k8s_yaml(helm(
         'keycloak.port=' + KEYCLOAK_HOST_PORT,
         'vocab.athena.hostPath=' + ATHENA_PATH,
     ],
-))
+)
+k8s_yaml(CHART)
 
+KINDS_TILT_GROUPS_ITSELF = ['Deployment', 'StatefulSet', 'Job', 'CronJob', 'Service']
+k8s_resource(
+    new_name='config',
+    objects=[
+        '%s:%s' % (obj['metadata']['name'], obj['kind'])
+        for obj in decode_yaml_stream(CHART)
+        if obj['kind'] not in KINDS_TILT_GROUPS_ITSELF
+    ],
+    labels=['data'],
+)
 k8s_resource('cohort-discovery-mysql', new_name='mysql', labels=['data'])
 k8s_resource('cohort-discovery-redis', new_name='redis', labels=['data'])
 if KEYCLOAK_ENABLED:
