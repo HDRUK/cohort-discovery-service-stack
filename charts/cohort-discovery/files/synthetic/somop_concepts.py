@@ -20,11 +20,28 @@ CONCEPT_COLUMNS = [
 ]
 
 COMMENTED_CONCEPT = re.compile(r"concept_id:\s*(\d+)\s*#\s*(.+?)\s*$", re.MULTILINE)
+LIST_ITEM_START = re.compile(r"^\s*-\s", re.MULTILINE)
+ITEM_CONCEPT_ID = re.compile(r"(?<!\w)concept_id:\s*(\d+)")
+ITEM_CONCEPT_NAME = re.compile(r"(?<!\w)concept_name:\s*(.+?)\s*$", re.MULTILINE)
 NO_MATCHING_CONCEPT = "0"
 
 
+def unquoted(value):
+    value = value.split(" #", 1)[0].strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
 def names_from_config(config_path):
-    return {concept_id: name for concept_id, name in COMMENTED_CONCEPT.findall(pathlib.Path(config_path).read_text())}
+    text = pathlib.Path(config_path).read_text()
+    names = {concept_id: name for concept_id, name in COMMENTED_CONCEPT.findall(text)}
+    for item in LIST_ITEM_START.split(text):
+        concept_id = ITEM_CONCEPT_ID.search(item)
+        concept_name = ITEM_CONCEPT_NAME.search(item)
+        if concept_id and concept_name:
+            names[concept_id.group(1)] = unquoted(concept_name.group(1))
+    return names
 
 
 def domains_from_tables(data_dir):
