@@ -54,7 +54,7 @@ flowchart LR
 
 ## Quick start
 
-You need a local Kubernetes cluster (about 4 CPUs and 8 GB of memory), `kubectl`, `helm` 3, `tilt`, `openssl`, and **a GitHub token**, which the API image build needs.
+You need a local Kubernetes cluster (about 4 CPUs and 8 GB of memory), `kubectl`, `helm` 3 or 4, `tilt`, Docker with BuildKit, `rsync`, `openssl`, and **a GitHub token**, which the API image build needs.
 
 ```bash
 git clone --recurse-submodules https://github.com/HDRUK/cohort-discovery-service-stack.git
@@ -74,14 +74,18 @@ When everything in the Tilt UI (http://localhost:10350) is green, open http://lo
 | `services/` | The web, API and NLP source, as git submodules pinned to releases |
 | `scripts/` | Generating local secrets, turning `customisations/` into chart values, building the branded web image |
 | `Tiltfile` | Local development |
-| `docs/` | The source of the docs site, plus the project's [plan and ticket tracker](docs/README.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) |
+| `docs/` | The source of the docs site. Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 For the service itself (BUNNY, identity providers, OMOP requirements), see the general [Cohort Discovery Service docs](https://hdruk.github.io/cohort-discovery-service-docs/).
 
 ## Status
 
-Usable for local evaluation and development, and installable on a shared cluster, with the [known limitations](https://hdruk.github.io/cohort-discovery-service-stack/deploying/#known-limitations). See the [tracker](docs/README.md).
+Usable for local evaluation and development, and installable on a shared cluster, with the [known limitations](https://hdruk.github.io/cohort-discovery-service-stack/deploying/#known-limitations).
 
 ## Personal data
 
 The service stores researchers' email addresses, identity-provider claims and activity logs. Read the [personal data inventory](https://hdruk.github.io/cohort-discovery-service-stack/data-protection/personal-data-inventory/) before you run it with real users.
+
+## Licence
+
+[MIT licence](LICENSE).

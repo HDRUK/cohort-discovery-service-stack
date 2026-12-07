@@ -20,7 +20,7 @@ Under Tilt, click a resource in the Tilt UI (http://localhost:10350). With kubec
 
 ### Tilt says `GITHUB_TOKEN is not set`
 
-The API image build needs a GitHub token. Run `export GITHUB_TOKEN=$(gh auth token)` in the same shell.
+The API image build needs a GitHub token. The `Tiltfile` checks for it every time it loads, so `tilt down` needs it too. Run `export GITHUB_TOKEN=$(gh auth token)` in the same shell.
 
 ### Tilt says `Refusing to run against context "…"`
 
@@ -65,6 +65,16 @@ The API, queue and NLP wait until `api-init` has finished. Check its log (above)
 ### "Single Sign-On" fails or loops
 
 The browser and the API must reach the identity provider at the same URL. Under Tilt, change ports only through the [Tilt settings](getting-started.md#host-ports), so everything moves together. Changes to Keycloak's ports, users or passwords need a [realm re-import](customising/identity-and-access.md#re-import-the-realm). The service docs list what each [sign-in error](https://hdruk.github.io/cohort-discovery-service-docs/developers/deploying/reference/login-errors/) means.
+
+### The provision Job fails with "Keycloak's login page (HTTP 400) has no login form"
+
+Keycloak refused the API's redirect URL, usually because the API or web port has changed since the realm was first imported. Keycloak's log shows `error="invalid_redirect_uri"` with the URL it refused:
+
+```bash
+kubectl -n cohort-discovery logs deployment/cohort-discovery-keycloak | grep invalid_redirect_uri
+```
+
+Go back to the old port, or [re-import the realm](customising/identity-and-access.md#re-import-the-realm).
 
 ### Sign-in works locally but not on the cluster
 

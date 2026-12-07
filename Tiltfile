@@ -112,6 +112,16 @@ SOMOP_IMAGE = 'ghcr.io/hdruk/cohort-discovery-somop'
 if SOMOP_IMAGE in str(CHART):
     docker_build(SOMOP_IMAGE, 'services/somop', dockerfile='images/somop/Dockerfile')
 
+KINDS_TILT_GROUPS_ITSELF = ['Deployment', 'StatefulSet', 'Job', 'CronJob', 'Service']
+k8s_resource(
+    new_name='config',
+    objects=[
+        '%s:%s' % (obj['metadata']['name'], obj['kind'])
+        for obj in decode_yaml_stream(CHART)
+        if obj['kind'] not in KINDS_TILT_GROUPS_ITSELF
+    ],
+    labels=['data'],
+)
 k8s_resource('cohort-discovery-mysql', new_name='mysql', labels=['data'])
 k8s_resource('cohort-discovery-redis', new_name='redis', labels=['data'])
 if KEYCLOAK_ENABLED:
