@@ -48,6 +48,9 @@ images:
   bunny:
     repository: ghcr.io/health-informatics-uon/hutch/bunny
     tag: 1.9.8
+  somop:
+    repository: ghcr.io/hdruk/cohort-discovery-somop
+    tag: "391830b"
 
 mysql:
   enabled: true
@@ -265,6 +268,15 @@ synthetic:
       memory: 256Mi
     limits:
       memory: 1Gi
+  generateResources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 2Gi
+
+somop:
+  configs: {}
 
 scheduler:
   enabled: true

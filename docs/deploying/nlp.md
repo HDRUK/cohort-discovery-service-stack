@@ -1,6 +1,6 @@
 # The NLP
 
-The NLP turns a researcher's free-text query into OMOP concepts (`services/nlp`, from [`HDRUK/project-daphne-nlp`](https://github.com/HDRUK/project-daphne-nlp)), matching it against the concepts collections have reported. The service docs' [NLP developer guide](https://hdruk.github.io/cohort-discovery-service-docs/developers/nlp/) explains the code; this page explains how the stack builds and configures it.
+The NLP turns a researcher's free-text query into OMOP concepts (`services/nlp`, from [`HDRUK/cohort-discovery-service-nlp`](https://github.com/HDRUK/cohort-discovery-service-nlp)), matching it against the concepts collections have reported. The service docs' [NLP developer guide](https://hdruk.github.io/cohort-discovery-service-docs/developers/nlp/) explains the code; this page explains how the stack builds and configures it.
 
 It runs as the `cohort-discovery-nlp` Deployment on `nlp.port` (5001). Only the API calls it, inside the cluster, so it has no public URL.
 

@@ -1,9 +1,12 @@
 [submodule "services/web"]
 	path = services/web
-	url = https://github.com/HDRUK/project-daphne-web.git
+	url = https://github.com/HDRUK/cohort-discovery-service-web.git
 [submodule "services/api"]
 	path = services/api
-	url = https://github.com/HDRUK/project-daphne-api.git
+	url = https://github.com/HDRUK/cohort-discovery-service-api.git
 [submodule "services/nlp"]
 	path = services/nlp
-	url = https://github.com/HDRUK/project-daphne-nlp.git
+	url = https://github.com/HDRUK/cohort-discovery-service-nlp.git
+[submodule "services/somop"]
+	path = services/somop
+	url = https://github.com/HDRUK/somop.git

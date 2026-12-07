@@ -42,6 +42,10 @@ Runs `charts/cohort-discovery/files/provision/provision.py` in a Python image, a
 
 See [Collections](../customising/collections.md).
 
+## Synthetic BUNNYs
+
+Each synthetic collection is a Deployment whose init containers load its data into the shared synthetic Postgres before the two BUNNYs start. omop-lite collections load a bundled dataset once. somop collections generate their data from the config, write stub `concept` rows for it, and reload whenever the config's checksum changes. [somop collections](../customising/collections.md#what-happens-on-start) lists the steps.
+
 ## `vocab-import`
 
 Runs only when `vocab.athena.hostPath` or `vocab.athena.existingClaim` is set, as a post-install and post-upgrade hook after `api-init`. It mounts the folder or volume read-only, compares the release in `VOCABULARY.csv` with the one imported, and if they differ replaces each table from the CSV files, `VOCABULARY` last. See [Vocabulary](../customising/vocabulary.md).

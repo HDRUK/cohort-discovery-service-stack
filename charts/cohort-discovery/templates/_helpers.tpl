@@ -281,12 +281,24 @@ keycloak-user-{{ . | kebabcase }}
 {{- range .hosts -}}
 {{- $host := include "cohort-discovery.slug" .name -}}
 {{- range .collections -}}
-{{- if .synthetic -}}
+{{- if and .synthetic .somop -}}
+{{- fail (printf "provision.json: %s sets both synthetic and somop; use one" .name) -}}
+{{- end -}}
+{{- if .somop -}}
+{{- if .syntheticSize -}}
+{{- fail (printf "provision.json: %s uses somop, so syntheticSize doesn't apply; set the number of people in %s" .name .somop) -}}
+{{- end -}}
+{{- $config := index ($.Values.somop.configs | default dict) .somop -}}
+{{- if not $config -}}
+{{- fail (printf "provision.json: %s uses somop config %s, which isn't in customisations/somop/ (somop.configs)" .name .somop) -}}
+{{- end -}}
+{{- $collections = append $collections (dict "slug" (include "cohort-discovery.slug" .name) "host" $host "source" "somop" "config" .somop "checksum" (sha256sum $config)) -}}
+{{- else if .synthetic -}}
 {{- $size := int (.syntheticSize | default $.Values.synthetic.defaultSize) -}}
 {{- if not (has $size (list 100 1000 1001)) -}}
 {{- fail (printf "provision.json: %s has syntheticSize %v; omop-lite has 100, 1000 or 1001" .name $size) -}}
 {{- end -}}
-{{- $collections = append $collections (dict "slug" (include "cohort-discovery.slug" .name) "host" $host "size" $size) -}}
+{{- $collections = append $collections (dict "slug" (include "cohort-discovery.slug" .name) "host" $host "source" "omop-lite" "size" $size) -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}

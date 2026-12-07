@@ -61,6 +61,18 @@ provision_section() {
   block_value "  " json provision.json
 }
 
+somop_section() {
+  local somop_dir="${customisations_dir}/somop" file
+  [ -d "${somop_dir}" ] || return 0
+  local configs
+  configs="$(find "${somop_dir}" -maxdepth 1 -type f -name '*.yaml' | LC_ALL=C sort)"
+  [ -n "${configs}" ] || return 0
+  echo "  configs:"
+  while IFS= read -r file; do
+    block_value "    " "\"${file##*/}\"" "somop/${file##*/}"
+  done <<< "${configs}"
+}
+
 mkdir -p "$(dirname "${output_file}")"
 work_file="$(mktemp "${output_file}.XXXXXX")"
 trap 'rm -f "${work_file}"' EXIT
@@ -71,7 +83,13 @@ trap 'rm -f "${work_file}"' EXIT
   section nlp nlp_section
   section keycloak keycloak_section
   section provision provision_section
+  section somop somop_section
 } > "${work_file}"
+
+if cmp -s "${work_file}" "${output_file}"; then
+  echo "customisations-values: ${output_file#"${repo_root}"/} is up to date"
+  exit 0
+fi
 
 mv "${work_file}" "${output_file}"
 trap - EXIT

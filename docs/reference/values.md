@@ -12,7 +12,7 @@ No secret has a value here. Secrets go in `generated/secrets.values.yaml` under 
 | `imagePullSecrets` | `[]` | Pull secrets for every pod, as a list of `{name: ...}`. See [Third-party images](../deploying/services.md#third-party-images) |
 | `hostAliases` | `[]` | Host entries added to pods, for clusters that can't resolve the public hostnames. See [URLs and ingress](../deploying/services.md#urls-and-ingress) |
 | `waitResources` | small | Resources for the init containers that wait for other parts |
-| `images.<name>.repository`, `.tag` | pinned | The image for each part: `api`, `nlp`, `web`, `mysql`, `redis`, `curl`, `keycloak`, `socat`, `python`, `postgres`, `omopLite`, `bunny`. Every tag is pinned |
+| `images.<name>.repository`, `.tag` | pinned | The image for each part: `api`, `nlp`, `web`, `mysql`, `redis`, `curl`, `keycloak`, `socat`, `python`, `postgres`, `omopLite`, `bunny`, `somop`. Every tag is pinned |
 
 ## Bootstrap
 
@@ -111,6 +111,8 @@ The web's server reads `API_BASE_URL` at run time: the chart sets it from `api.a
 | `synthetic.bunny.pollingInterval`, `.lowNumberSuppressionThreshold`, `.roundingTarget` | `5`, `10`, `10` | See [Collections](../customising/collections.md#synthetic-collections) |
 | `synthetic.storageSize`, `synthetic.storageClassName` | `5Gi`, cluster default | The synthetic Postgres's volume |
 | `synthetic.resources`, `synthetic.bunnyResources`, `synthetic.loadResources` | | The Postgres, the BUNNYs, and the init containers that load the data |
+| `synthetic.generateResources` | 2Gi memory limit | The init container that runs somop. See [somop collections](../customising/collections.md#somop-collections) |
+| `somop.configs` | `{}` | somop configs by file name. Filled from `customisations/somop/*.yaml` by `scripts/customisations-values.sh` |
 
 ## Scheduled jobs
 
