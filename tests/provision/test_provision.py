@@ -107,6 +107,31 @@ class DistributionSchedules(unittest.TestCase):
         self.assertEqual(len(api.posts_to("/v1/collection_config")), 2)
 
 
+class FakeApiCreatingCustodian(FakeApi):
+    def __init__(self, configs):
+        super().__init__(configs)
+        self.custodians = []
+
+    def __call__(self, method, path, body=None):
+        if (method, path) == ("GET", "/v1/custodians"):
+            self.calls.append((method, path, body))
+            return list(self.custodians)
+        if (method, path) == ("POST", "/v1/custodians"):
+            self.calls.append((method, path, body))
+            self.custodians.append({"id": 1, "pid": "custodian-pid", "name": body["name"]})
+            return {"id": 1, "name": body["name"]}
+        return super().__call__(method, path, body)
+
+
+class NewCustodians(unittest.TestCase):
+    def test_a_new_custodian_is_provisioned_in_the_same_run_although_the_api_leaves_out_its_pid(self):
+        api = FakeApiCreatingCustodian([])
+
+        provision.Provisioner(api, FakeKube(), "http://api/api/v1").run(PLAN)
+
+        self.assertIn(("GET", "/v1/custodians/custodian-pid/collection_hosts", None), api.calls)
+
+
 
 class SecureCookiesOnLocalhost(unittest.TestCase):
     def secure_cookie_sent(self, url):

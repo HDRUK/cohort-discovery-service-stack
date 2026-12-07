@@ -206,9 +206,9 @@ class Provisioner:
         log(f"{self.changes} change(s)" if self.changes else "nothing to change")
 
     def create_custodian(self, name):
-        custodian = self.api("POST", "/v1/custodians", {"name": name})
+        self.api("POST", "/v1/custodians", {"name": name})
         self.changed(f"created custodian {name}")
-        return custodian
+        return next(custodian for custodian in self.api("GET", "/v1/custodians") if custodian["name"] == name)
 
     def provision_host(self, custodian, host, host_plan, workgroup_ids):
         secret_name = f"bunny-{slug(host_plan['name'])}"
