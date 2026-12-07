@@ -50,7 +50,7 @@ images:
     tag: 1.9.8
   somop:
     repository: ghcr.io/hdruk/cohort-discovery-somop
-    tag: "391830b"
+    tag: "6970758"
 
 mysql:
   enabled: true
