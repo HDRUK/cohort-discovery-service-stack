@@ -72,6 +72,11 @@ trap 'rm -f "${work_file}"' EXIT
   section provision provision_section
 } > "${work_file}"
 
+if cmp -s "${work_file}" "${output_file}"; then
+  echo "customisations-values: ${output_file#"${repo_root}"/} is up to date"
+  exit 0
+fi
+
 mv "${work_file}" "${output_file}"
 trap - EXIT
 echo "customisations-values: wrote ${output_file#"${repo_root}"/}"
