@@ -49,12 +49,16 @@ The layout:
 
 ```
 services/{web,api,nlp}/   git submodules pinned to release tags (D5)
+services/somop/           git submodule pinned to a commit (no tags yet), built by images/somop/ (D25)
 charts/cohort-discovery/  Helm umbrella chart: the one definition of the stack (D12)
   files/                  the chart's own scripts: api-init/, provision/, synthetic/
 customisations/           everything a deployer changes, one folder per service (D21):
                           api/claimsaccesscontrol.php, keycloak/realm.json, nlp/,
                           athena/ (git-ignored Athena download, Tilt only, S3),
-                          web/branding/ (a web build input, D6), provision.json (S4)
+                          web/branding/ (a web build input, D6), provision.json (S4),
+                          somop/*.yaml (configs named by a collection's "somop", S14)
+examples/somop/           a somop config and provision.json snippet to copy into customisations/
+images/somop/             the stack's Dockerfile for somop
 scripts/                  local-secrets.sh, customisations-values.sh, build-web.sh (D6)
 Tiltfile                  local development on Rancher Desktop, kind or k3s
 generated/                git-ignored: local secrets, customisations values file
@@ -97,6 +101,7 @@ scripts/local-secrets.sh              # writes generated/secrets.values.yaml onc
 scripts/customisations-values.sh      # customisations/ -> generated/customisations.values.yaml; Tilt runs it too
 helm lint charts/cohort-discovery -f generated/secrets.values.yaml -f generated/customisations.values.yaml
 python3 -m unittest discover -s tests/provision   # provisioner tests, standard library only
+python3 -m unittest discover -s tests/synthetic   # somop concept-stub tests, standard library only
 export GITHUB_TOKEN=$(gh auth token)  # the API image build needs it
 tilt up                               # the whole stack, local contexts only
 tilt up -- --api-port=18100           # other host ports or --keycloak=false; or set them in tilt_config.json (git-ignored)

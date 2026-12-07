@@ -25,7 +25,7 @@ RELEASE = 'cohort-discovery'
 NAMESPACE = 'cohort-discovery'
 SECRETS_VALUES = 'generated/secrets.values.yaml'
 CUSTOMISATIONS_VALUES = 'generated/customisations.values.yaml'
-CHART_CUSTOMISATIONS = ['customisations/api', 'customisations/keycloak', 'customisations/nlp']
+CHART_CUSTOMISATIONS = ['customisations/api', 'customisations/keycloak', 'customisations/nlp', 'customisations/somop']
 
 config.define_string('web-port')
 config.define_string('api-port')
@@ -92,7 +92,7 @@ custom_build(
     ignore=['services/web/node_modules', 'services/web/.next'],
 )
 
-k8s_yaml(helm(
+CHART = helm(
     'charts/cohort-discovery',
     name=RELEASE,
     namespace=NAMESPACE,
@@ -105,7 +105,12 @@ k8s_yaml(helm(
         'keycloak.port=' + KEYCLOAK_HOST_PORT,
         'vocab.athena.hostPath=' + ATHENA_PATH,
     ],
-))
+)
+k8s_yaml(CHART)
+
+SOMOP_IMAGE = 'ghcr.io/hdruk/cohort-discovery-somop'
+if SOMOP_IMAGE in str(CHART):
+    docker_build(SOMOP_IMAGE, 'services/somop', dockerfile='images/somop/Dockerfile')
 
 k8s_resource('cohort-discovery-mysql', new_name='mysql', labels=['data'])
 k8s_resource('cohort-discovery-redis', new_name='redis', labels=['data'])
@@ -141,7 +146,7 @@ if KEYCLOAK_ENABLED and os.path.exists('customisations/provision.json'):
         for custodian in decode_json(read_file('customisations/provision.json'))['custodians']
         for host in custodian.get('hosts', [])
         for collection in host.get('collections', [])
-        if collection.get('synthetic', False)
+        if collection.get('synthetic', False) or collection.get('somop')
     ]
     if synthetic_collections:
         k8s_resource('cohort-discovery-synthetic-db', new_name='synthetic-db', labels=['synthetic'])

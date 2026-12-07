@@ -2,6 +2,9 @@
 {{- if $collections }}
 {{- $root := . -}}
 {{- $db := include "cohort-discovery.name" (dict "root" . "component" "synthetic-db") -}}
+{{- $somopConfigMap := include "cohort-discovery.name" (dict "root" . "component" "somop") -}}
+{{- $somopCollections := list -}}
+{{- range $collections }}{{ if eq .source "somop" }}{{ $somopCollections = append $somopCollections . }}{{ end }}{{ end -}}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -84,11 +87,24 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: {{ $db }}-data
+{{- if $somopCollections }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $somopConfigMap }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cohort-discovery.labels" (dict "root" . "component" "somop") | nindent 4 }}
+data:
+  {{- toYaml (merge (dict "somop_concepts.py" (.Files.Get "files/synthetic/somop_concepts.py")) .Values.somop.configs) | nindent 2 }}
+{{- end }}
 {{- range $collections }}
 {{- $component := printf "bunny-%s" .slug }}
 {{- $database := replace "-" "_" .slug }}
 {{- $hostSecret := printf "bunny-%s" .host }}
 {{- $slug := .slug }}
+{{- $source := .source }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -107,6 +123,10 @@ spec:
     metadata:
       labels:
         {{- include "cohort-discovery.labels" (dict "root" $root "component" $component) | nindent 8 }}
+      {{- if eq .source "somop" }}
+      annotations:
+        cohort-discovery.hdruk.ac.uk/somop-checksum: {{ .checksum }}
+      {{- end }}
     spec:
       {{- with include "cohort-discovery.imagePullSecrets" $root }}
       {{- . | nindent 6 }}
@@ -130,6 +150,60 @@ spec:
             {{- include "cohort-discovery.secretEnv" (dict "root" $root "name" "PGPASSWORD" "key" "synthetic-db-password") | nindent 12 }}
           resources:
             {{- toYaml $root.Values.waitResources | nindent 12 }}
+        {{- if eq .source "somop" }}
+        - name: reset-changed-somop-data
+          image: {{ include "cohort-discovery.image" $root.Values.images.postgres }}
+          imagePullPolicy: {{ $root.Values.imagePullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              psql --quiet --command="CREATE TABLE IF NOT EXISTS public.somop_config (checksum text NOT NULL)"
+              loaded="$(psql --tuples-only --no-align --command="SELECT checksum FROM public.somop_config")"
+              if [ "${loaded}" = "${SOMOP_CONFIG_CHECKSUM}" ]; then
+                echo "{{ .config }} is unchanged since it was loaded; keeping the data"
+                touch /work/skip
+              else
+                echo "{{ .config }} is new or changed; dropping schema omop to reload it"
+                psql --quiet --command="DROP SCHEMA IF EXISTS omop CASCADE"
+              fi
+          env:
+            - name: PGHOST
+              value: {{ $db }}
+            - name: PGUSER
+              value: postgres
+            - name: PGDATABASE
+              value: {{ $database }}
+            - name: SOMOP_CONFIG_CHECKSUM
+              value: {{ .checksum }}
+            {{- include "cohort-discovery.secretEnv" (dict "root" $root "name" "PGPASSWORD" "key" "synthetic-db-password") | nindent 12 }}
+          resources:
+            {{- toYaml $root.Values.waitResources | nindent 12 }}
+          volumeMounts:
+            - name: work
+              mountPath: /work
+        - name: generate-somop-data
+          image: {{ include "cohort-discovery.image" $root.Values.images.somop }}
+          imagePullPolicy: {{ $root.Values.imagePullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              [ -f /work/skip ] && exit 0
+              rm -rf /work/data
+              python -m somop.cli generate --config /somop/{{ .config }} --out-dir /work/data
+              python /somop/somop_concepts.py /somop/{{ .config }} /work/data
+          resources:
+            {{- toYaml $root.Values.synthetic.generateResources | nindent 12 }}
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: somop
+              mountPath: /somop
+              readOnly: true
+        {{- end }}
         - name: load-synthetic-data
           image: {{ include "cohort-discovery.image" $root.Values.images.omopLite }}
           imagePullPolicy: {{ $root.Values.imagePullPolicy }}
@@ -144,13 +218,52 @@ spec:
               value: {{ $database }}
             - name: SCHEMA_NAME
               value: omop
+            {{- if eq .source "somop" }}
+            - name: DATA_DIR
+              value: /work/data
+            {{- else }}
             - name: SYNTHETIC
               value: "true"
             - name: SYNTHETIC_NUMBER
               value: {{ .size | quote }}
+            {{- end }}
             {{- include "cohort-discovery.secretEnv" (dict "root" $root "name" "DB_PASSWORD" "key" "synthetic-db-password") | nindent 12 }}
           resources:
             {{- toYaml $root.Values.synthetic.loadResources | nindent 12 }}
+          {{- if eq .source "somop" }}
+          volumeMounts:
+            - name: work
+              mountPath: /work
+              readOnly: true
+        - name: record-somop-config
+          image: {{ include "cohort-discovery.image" $root.Values.images.postgres }}
+          imagePullPolicy: {{ $root.Values.imagePullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              [ -f /work/skip ] && exit 0
+              psql --quiet --single-transaction --command="DELETE FROM public.somop_config" \
+                --command="INSERT INTO public.somop_config (checksum) VALUES ('${SOMOP_CONFIG_CHECKSUM}')"
+              echo "Recorded {{ .config }} as loaded"
+          env:
+            - name: PGHOST
+              value: {{ $db }}
+            - name: PGUSER
+              value: postgres
+            - name: PGDATABASE
+              value: {{ $database }}
+            - name: SOMOP_CONFIG_CHECKSUM
+              value: {{ .checksum }}
+            {{- include "cohort-discovery.secretEnv" (dict "root" $root "name" "PGPASSWORD" "key" "synthetic-db-password") | nindent 12 }}
+          resources:
+            {{- toYaml $root.Values.waitResources | nindent 12 }}
+          volumeMounts:
+            - name: work
+              mountPath: /work
+              readOnly: true
+          {{- end }}
       containers:
         {{- range $taskType := list "a" "b" }}
         - name: bunny-{{ $taskType }}
@@ -192,8 +305,22 @@ spec:
                 secretKeyRef:
                   name: {{ $hostSecret }}
                   key: collection-{{ $slug }}
+            {{- if eq $source "somop" }}
+            {{- range $table := list "DEATH" "LOCATION" "SPECIMEN" }}
+            - name: OMOP_{{ $table }}_ENABLED
+              value: "true"
+            {{- end }}
+            {{- end }}
           resources:
             {{- toYaml $root.Values.synthetic.bunnyResources | nindent 12 }}
         {{- end }}
+      {{- if eq .source "somop" }}
+      volumes:
+        - name: work
+          emptyDir: {}
+        - name: somop
+          configMap:
+            name: {{ $somopConfigMap }}
+      {{- end }}
 {{- end }}
 {{- end }}

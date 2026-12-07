@@ -49,7 +49,15 @@ Helm runs these after every install and upgrade, and waits for them. Each is saf
 | `vocab-import` | The API | The full vocabulary import. See [Database and vocabulary](database.md#the-vocabulary) | Runs only with `vocab.athena.hostPath` or `vocab.athena.existingClaim` |
 | `provision` | `images.python` | Custodians, collection hosts and collections from `customisations/provision.json`. See [Collections](../customising/collections.md) | `provision.enabled: false` |
 
-With provisioning on, `synthetic.enabled` adds one Postgres (`images.postgres`) holding a synthetic database for each synthetic collection in `provision.json`, loaded with `images.omopLite`, and a BUNNY pod (`images.bunny`, type A and type B) for each. Turn it off for a real service. [Internals](../reference/internals.md) has the details.
+With provisioning on, `synthetic.enabled` adds one Postgres (`images.postgres`) holding a synthetic database for each synthetic collection in `provision.json`, loaded with `images.omopLite`, and a BUNNY pod (`images.bunny`, type A and type B) for each. [somop collections](../customising/collections.md#somop-collections) also need `images.somop`, which you build:
+
+```bash
+REGISTRY=registry.example.org/cohort-discovery
+docker build -t $REGISTRY/somop:391830b -f images/somop/Dockerfile services/somop
+docker push $REGISTRY/somop:391830b
+```
+
+and set `images.somop.repository` to `$REGISTRY/somop`. Tilt builds it for you. Turn it off for a real service. [Internals](../reference/internals.md) has the details.
 
 ## URLs and ingress
 
