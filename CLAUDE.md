@@ -5,9 +5,9 @@ Guidance for Claude Code in the `cohort-discovery-service-stack` repo (`HDRUK/co
 ## What this repo is
 
 The open-source deployment of the Cohort Discovery Service (Daphne). It runs the three services in **standalone mode** on Kubernetes, configured by Helm values and mounted files:
-- web (`project-daphne-web`, Next.js)
-- API (`project-daphne-api`, Laravel)
-- NLP (`project-daphne-nlp`, FastAPI)
+- web (`cohort-discovery-service-web`, Next.js)
+- API (`cohort-discovery-service-api`, Laravel)
+- NLP (`cohort-discovery-service-nlp`, FastAPI)
 
 On top of the core it adds:
 - a Helm umbrella chart, driven locally by Tilt (D12), with throwaway MySQL, Redis and Keycloak;

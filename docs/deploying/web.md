@@ -1,6 +1,6 @@
 # The web app
 
-The web app is the Next.js front end (`services/web`, from [`HDRUK/project-daphne-web`](https://github.com/HDRUK/project-daphne-web)). The service docs' [web developer guide](https://hdruk.github.io/cohort-discovery-service-docs/developers/web/) explains the code; this page explains how the stack builds and configures it.
+The web app is the Next.js front end (`services/web`, from [`HDRUK/cohort-discovery-service-web`](https://github.com/HDRUK/cohort-discovery-service-web)). The service docs' [web developer guide](https://hdruk.github.io/cohort-discovery-service-docs/developers/web/) explains the code; this page explains how the stack builds and configures it.
 
 It runs as the `cohort-discovery-web` Deployment on `web.port` (3000). Its server side calls the API; browsers call the API directly too.
 

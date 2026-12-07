@@ -1,6 +1,6 @@
 # The API
 
-The API is the Laravel service at the centre of the stack (`services/api`, from [`HDRUK/project-daphne-api`](https://github.com/HDRUK/project-daphne-api)). The service docs' [API developer guide](https://hdruk.github.io/cohort-discovery-service-docs/developers/api/) explains the code; this page explains how the stack builds and configures it.
+The API is the Laravel service at the centre of the stack (`services/api`, from [`HDRUK/cohort-discovery-service-api`](https://github.com/HDRUK/cohort-discovery-service-api)). The service docs' [API developer guide](https://hdruk.github.io/cohort-discovery-service-docs/developers/api/) explains the code; this page explains how the stack builds and configures it.
 
 ## What it runs
 
