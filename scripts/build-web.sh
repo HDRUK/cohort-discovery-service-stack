@@ -18,17 +18,12 @@ if [ ! -f "${web_dir}/Dockerfile" ]; then
   exit 1
 fi
 
-build_context="$(mktemp -d)"
-trap 'rm -rf "${build_context}"' EXIT
+context_dir="${repo_root}/images/web-context"
 
-rsync -a \
-  --exclude '.git' \
-  --exclude 'node_modules/' \
-  --exclude '.next/' \
-  --exclude '.env' \
-  --exclude '.env.*' \
-  "${web_dir}/" "${build_context}/"
-
-rsync -a "${branding_dir}/" "${build_context}/branding/"
-
-docker build -t "${image_ref}" "$@" "${build_context}"
+docker buildx build \
+  --file "${context_dir}/Dockerfile" \
+  --build-context web="${web_dir}" \
+  --build-context branding="${branding_dir}" \
+  --output type=tar,dest=- \
+  "${context_dir}" \
+  | docker build -t "${image_ref}" "$@" -

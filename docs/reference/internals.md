@@ -50,6 +50,17 @@ Each synthetic collection is a Deployment whose init containers load its data in
 
 Runs only when `vocab.athena.hostPath` or `vocab.athena.existingClaim` is set, as a post-install and post-upgrade hook after `api-init`. It mounts the folder or volume read-only, compares the release in `VOCABULARY.csv` with the one imported, and if they differ replaces each table from the CSV files, `VOCABULARY` last. See [Vocabulary](../customising/vocabulary.md).
 
+## The web build context
+
+The branding is built into the web image, so `scripts/build-web.sh` has to add `customisations/web/branding/` to the web's source before the web's own Dockerfile runs. The stack doesn't change that Dockerfile.
+
+The web's `.dockerignore` leaves out `node_modules`, `.next` and `.env*.local` only, so a plain build of `services/web` would also send `.git` and a developer's `.env` into the image. The script prevents this in two steps:
+
+1. `docker buildx build` runs `images/web-context/Dockerfile`, with `services/web` and the branding folder as named build contexts. Its `COPY --exclude` leaves out `.git`, `node_modules`, `.next`, `.env` and `.env.*` at any depth, then copies the branding over `branding/`. Files the stack doesn't supply keep the web's own version. The result comes out as a tar stream.
+2. That stream is piped into `docker build -` as the context for the web's own Dockerfile.
+
+Both steps run inside BuildKit, so the build behaves the same on macOS, Linux and WSL2 and needs nothing on the host but Docker with buildx. The first build pulls the small `docker/dockerfile` frontend image pinned in `images/web-context/Dockerfile`. BuildKit receives the whole `services/web` folder, `.env` included, but the excluded files never reach a layer or the exported context. `tests/build_web` checks this.
+
 ## How pods reach `localhost` URLs
 
 The browser, the API and the provision Job must all use the same URLs for the API and Keycloak, because sign-in redirects and tokens are tied to them. Locally those are `localhost` URLs, which inside a pod would mean the pod itself. So the API and web pods run small `socat` containers that listen on the URL's port and forward to the right Service, and `*.localhost` names are mapped to `127.0.0.1`. The provision Job reroutes those hosts itself (`ROUTE_HOSTS`). On a shared cluster with real hostnames, the pods need DNS for them or `hostAliases`.

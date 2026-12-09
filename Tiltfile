@@ -88,7 +88,7 @@ custom_build(
         '--build-arg %s=%s' % (name, shlex.quote(value))
         for name, value in WEB_BUILD_ARGS.items()
     ]),
-    deps=['services/web', 'customisations/web/branding', 'scripts/build-web.sh'],
+    deps=['services/web', 'customisations/web/branding', 'scripts/build-web.sh', 'images/web-context'],
     ignore=['services/web/node_modules', 'services/web/.next'],
 )
 

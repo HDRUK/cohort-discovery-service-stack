@@ -14,7 +14,7 @@ The web is branded when its image is built, so a change means a rebuild. Tilt re
 | `assets/icon.svg` | A square version of the logo's mark, used as the Keycloak sign-in page's favicon |
 | `legal/termsAndConditions.mdx`, `legal/privacyPolicy.mdx` | Placeholders that say they must be replaced |
 
-`scripts/build-web.sh <image> [docker build options]` copies `services/web` to a temporary folder, copies `customisations/web/branding/` over its `branding/` folder and runs the web's own Dockerfile. Any file you leave out falls back to the web's own, which is HDR UK's.
+`scripts/build-web.sh <image> [docker build options]` copies `customisations/web/branding/` over the web's `branding/` folder in a build context that BuildKit puts together, then runs the web's own Dockerfile. Any file you leave out falls back to the web's own, which is HDR UK's.
 
 ### `branding.config.ts`
 
