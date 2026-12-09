@@ -6,11 +6,79 @@ No local Kubernetes cluster? [Docker Compose](alternatives/docker-compose.md) de
 
 ## You need
 
-- **A local Kubernetes cluster** with about 4 CPUs and 8 GB of memory: Rancher Desktop (with the Docker runtime), Docker Desktop, OrbStack, minikube, or kind or k3d with a cluster named `cohort-discovery`. Tilt refuses any other context, so it can't touch a shared cluster by mistake.
+- **A local Kubernetes cluster** with about 4 CPUs, 8 GB of memory and 20 GB of free disk. If you already have Docker Desktop, its built-in cluster is the easiest choice. Rancher Desktop (with the Docker runtime), OrbStack, minikube, or kind or k3d with a cluster named `cohort-discovery` also work. Tilt refuses any other context, so it can't touch a shared cluster by mistake.
 - **`kubectl`, `helm` 3 or 4, `tilt` and `openssl`.** Rancher Desktop comes with Helm 4, which works.
-- **Docker with BuildKit, and `rsync`.** Tilt builds the images with Docker, and `scripts/build-web.sh` uses `rsync` to add the branding to the web build. Rancher Desktop, Docker Desktop and Docker Engine 23 or later use BuildKit by default, and macOS includes `rsync`.
-- **A GitHub token.** The API image build needs one to install its `hdruk/*` composer packages. The GitHub CLI can supply it.
+- **Docker with BuildKit and buildx.** Tilt builds the images with Docker. Docker Desktop, Rancher Desktop and Docker Engine installed from Docker's own packages include both.
+- **A GitHub token.** The API image build needs one to install its `hdruk/*` composer packages. Any GitHub account works, and the GitHub CLI can supply the token.
 - **Ports 3000, 8100, 5001 and 8180 free**, or other ports chosen as in [Host ports](#host-ports). Stop local development servers of the web, API or NLP first, and anything that polls them, such as BUNNY containers from `somop run`.
+
+??? tip "First time with Kubernetes, Helm or Tilt? Set up your machine"
+
+    **What you're installing.** Docker builds and runs containers. Kubernetes runs a set of containers as one system and restarts them when they fail; Docker Desktop and Rancher Desktop each include a small single-machine Kubernetes cluster. Helm installs that set of containers from one package, the stack's chart. Tilt ties them together: it builds the images with Docker, installs the chart with Helm, and rebuilds when you change something. `kubectl` is the command line for looking inside the cluster.
+
+    **1. Turn on a local cluster.**
+
+    === "Docker Desktop"
+
+        1. Open **Settings → Resources** and give Docker at least 4 CPUs, 8 GB of memory and 20 GB of disk. On Windows with the WSL 2 backend, set memory and CPUs in `.wslconfig` instead.
+        2. Open **Settings → Kubernetes**, tick **Enable Kubernetes**, choose **Kubeadm** if asked for a cluster type, and select **Apply & restart**.
+        3. Wait until the Kubernetes status at the bottom of the window turns green. The cluster's context is `docker-desktop`, and Docker Desktop installs `kubectl` for you.
+
+    === "Rancher Desktop"
+
+        1. Open **Preferences → Container Engine** and choose **dockerd (moby)**.
+        2. Open **Preferences → Kubernetes** and tick **Enable Kubernetes**.
+        3. Open **Preferences → Virtual Machine** and give it at least 4 CPUs and 8 GB of memory.
+        4. The cluster's context is `rancher-desktop`. Rancher Desktop installs `kubectl`, `helm` and `docker` for you.
+
+    **2. Install the tools.** Install whichever of `helm`, `tilt`, `gh` and `openssl` you don't already have.
+
+    === "macOS"
+
+        With [Homebrew](https://brew.sh):
+
+        ```bash
+        brew install helm tilt gh
+        ```
+
+        macOS already includes `openssl`.
+
+    === "Linux"
+
+        Follow each tool's install page: [Helm](https://helm.sh/docs/intro/install/), [Tilt](https://docs.tilt.dev/install.html) and the [GitHub CLI](https://github.com/cli/cli#installation). `openssl` is usually installed already, or comes from your distribution's `openssl` package.
+
+        Without Docker Desktop for Linux, install Docker Engine from [Docker's own packages](https://docs.docker.com/engine/install/), which include buildx (Ubuntu's `docker.io` package doesn't). Docker Engine has no cluster of its own, so add one with [kind](https://kind.sigs.k8s.io/), [k3d](https://k3d.io/) or [minikube](https://minikube.sigs.k8s.io/), and install [`kubectl`](https://kubernetes.io/docs/tasks/tools/). Name a kind or k3d cluster `cohort-discovery`.
+
+    === "Windows (WSL 2)"
+
+        !!! warning "Untested"
+            The stack's scripts are bash, so on Windows everything runs inside WSL 2. Nobody has tested this path yet. Please report what works and what doesn't.
+
+        1. Install [WSL 2](https://learn.microsoft.com/windows/wsl/install) with Ubuntu, and Docker Desktop with the WSL 2 backend.
+        2. In Docker Desktop, open **Settings → Resources → WSL integration** and turn it on for Ubuntu.
+        3. Open an Ubuntu terminal and follow the Linux tab's install pages there. Run every command on this page in that terminal, and clone the stack into your Linux home folder rather than under `/mnt/c`, which is much slower.
+
+    **3. Sign in to GitHub.**
+
+    ```bash
+    gh auth login
+    ```
+
+    The token only lets composer download the public `hdruk/*` packages without hitting GitHub's rate limit, so the default scopes are fine. Run `export GITHUB_TOKEN=$(gh auth token)` in each new terminal before `tilt up` or `tilt down`.
+
+    **4. Check it works.**
+
+    | Command | You should see |
+    |---|---|
+    | `docker info` | Server details, not "Cannot connect to the Docker daemon" |
+    | `docker buildx version` | A version, not "unknown command" |
+    | `kubectl config current-context` | `docker-desktop` or `rancher-desktop` (or your kind, k3d, minikube or OrbStack context) |
+    | `kubectl get nodes` | One node with status `Ready` |
+    | `helm version` | Version 3 or 4 |
+    | `tilt version` | A version |
+    | `gh auth status` | Logged in to github.com |
+
+    If the context is wrong, switch with `kubectl config use-context docker-desktop` (or your cluster's name).
 
 ## Clone
 

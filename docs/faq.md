@@ -24,7 +24,7 @@ The API image build needs a GitHub token. The `Tiltfile` checks for it every tim
 
 ### Tilt says `Refusing to run against context "…"`
 
-Tilt only runs against a local cluster, so it can't deploy to a shared one by mistake. Switch with `kubectl config use-context rancher-desktop` (or `docker-desktop`, `orbstack`, `minikube`, `kind-cohort-discovery`, `k3d-cohort-discovery`). A kind or k3d cluster must be named `cohort-discovery`.
+Tilt only runs against a local cluster, so it can't deploy to a shared one by mistake. Switch with `kubectl config use-context rancher-desktop` (or `docker-desktop`, `orbstack`, `minikube`, `kind-cohort-discovery`, `k3d-cohort-discovery`). A kind or k3d cluster must be named `cohort-discovery`. With no local cluster yet, see [Set up your machine](getting-started.md#you-need).
 
 ### A port is already in use
 
