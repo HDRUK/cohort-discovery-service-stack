@@ -21,7 +21,7 @@ scripts/build-web.sh $REGISTRY/web:1 \
 docker push $REGISTRY/web:1
 ```
 
-`scripts/build-web.sh <image> [docker build options]` copies `services/web` to a temporary folder, copies `customisations/web/branding/` over its `branding/` folder, and runs the web's own Dockerfile. Any file you leave out of `customisations/web/branding/` falls back to the web's own, which is HDR UK's. To build with HDR UK's branding, run `docker build` on `services/web` directly with the same build arguments. See [Branding](../customising/branding.md) for what the folder holds.
+`scripts/build-web.sh <image> [docker build options]` has BuildKit put together a build context from `services/web`, leaving out `.git`, `node_modules`, `.next` and any `.env` files, with `customisations/web/branding/` copied over its `branding/` folder. It then runs the web's own Dockerfile on that context. It needs only Docker with buildx (see [The web build context](../reference/internals.md#the-web-build-context)). Any file you leave out of `customisations/web/branding/` falls back to the web's own, which is HDR UK's. To build with HDR UK's branding, run `docker build` on `services/web` directly with the same build arguments. See [Branding](../customising/branding.md) for what the folder holds.
 
 Add `--platform linux/amd64` on an Apple Silicon Mac, as for the other images.
 

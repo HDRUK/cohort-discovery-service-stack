@@ -59,6 +59,7 @@ customisations/           everything a deployer changes, one folder per service 
                           somop/*.yaml (configs named by a collection's "somop", S14)
 examples/somop/           a somop config and provision.json snippet to copy into customisations/
 images/somop/             the stack's Dockerfile for somop
+images/web-context/       builds the web's build context in BuildKit: excludes .git, .env*, adds branding
 scripts/                  local-secrets.sh, customisations-values.sh, build-web.sh (D6)
 Tiltfile                  local development on Rancher Desktop, kind or k3s
 generated/                git-ignored: local secrets, customisations values file
@@ -102,6 +103,7 @@ scripts/customisations-values.sh      # customisations/ -> generated/customisati
 helm lint charts/cohort-discovery -f generated/secrets.values.yaml -f generated/customisations.values.yaml
 python3 -m unittest discover -s tests/provision   # provisioner tests, standard library only
 python3 -m unittest discover -s tests/synthetic   # somop concept-stub tests, standard library only
+python3 -m unittest discover -s tests/build_web   # web build-context tests, need docker buildx
 export GITHUB_TOKEN=$(gh auth token)  # the API image build needs it
 tilt up                               # the whole stack, local contexts only
 tilt up -- --api-port=18100           # other host ports or --keycloak=false; or set them in tilt_config.json (git-ignored)
