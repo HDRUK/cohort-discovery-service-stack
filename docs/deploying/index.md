@@ -39,6 +39,8 @@ images:
   web: { repository: registry.example.org/cohort-discovery/web, tag: "1" }
 ```
 
+With `values.evaluation.yaml`, the shipped `provision.json` also has a [somop collection](../customising/collections.md#somop-collections), so build and push the somop image too, as [Supporting services](services.md#setup-jobs) describes, or remove that collection.
+
 If the registry needs credentials, name a pull secret in `imagePullSecrets`; see [Third-party images](services.md#third-party-images).
 
 ## 3. Decide each part's settings
