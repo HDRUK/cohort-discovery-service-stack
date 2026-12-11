@@ -37,6 +37,7 @@
 | `…collections[].workgroups` | No | The workgroups that can query it. Each must exist (see [Workgroups](identity-and-access.md#workgroups)), or the run stops before creating anything |
 | `…collections[].synthetic` | No | `true` serves the collection from synthetic data. Default `false` |
 | `…collections[].syntheticSize` | No | The synthetic bundle: 100, 1000 or 1001 people. Default `synthetic.defaultSize` (100). Any other value fails the install |
+| `…collections[].bunnyVersion` | No | The BUNNY image tag for this collection's BUNNYs, such as `1.9.8`. Default `images.bunny.tag`. Use it to run collections on different BUNNY versions. Older BUNNYs, such as 1.7.0, don't read the `OMOP_*_ENABLED` settings, so keep them on omop-lite collections: a somop collection on one can't answer queries on deaths, locations or specimens |
 | `…collections[].somop` | No | A somop config in `customisations/somop/`, such as `simple.yaml`. The collection is served from data generated from it. Use it in place of `synthetic`, not with it. See [somop collections](#somop-collections) |
 
 Records are matched by name, so the Job can run again without changing anything. It **never deletes or renames** anything, and never takes a workgroup away from a collection: do that in the app. Renaming an entry in the file creates a new record.
@@ -81,7 +82,7 @@ Settings, under `synthetic` in the values:
 |---|---|---|
 | `enabled` | `true` | Turns synthetic BUNNYs off even when `provision.json` marks collections synthetic |
 | `defaultSize` | `100` | The bundle for collections without `syntheticSize` |
-| `bunny.pollingInterval` | `5` | Seconds between the BUNNYs' polls |
+| `bunny.pollingInterval.a`, `bunny.pollingInterval.b` | `5`, `20` | Seconds between polls for `bunny-a` and `bunny-b` |
 | `bunny.lowNumberSuppressionThreshold` | `10` | Counts below this are reported as 0. See the service docs on [disclosure control](https://hdruk.github.io/cohort-discovery-service-docs/architecture/governance/) |
 | `bunny.roundingTarget` | `10` | Counts are rounded to the nearest multiple |
 
