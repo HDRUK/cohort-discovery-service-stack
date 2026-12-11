@@ -4,4 +4,4 @@ Put [somop](https://github.com/HDRUK/somop) YAML configs here to serve a collect
 
 The stack generates the data, loads it into the synthetic Postgres and starts a BUNNY for the collection. When the file changes, it drops the collection's data and generates it again.
 
-There's an example in [`examples/somop/`](../../examples/somop/). See [Collections](../../docs/customising/collections.md#somop-collections).
+`simple.yaml` serves the shipped "Vaccine Study Cohort" collection. There are more examples in [`examples/somop/`](../../examples/somop/). See [Collections](../../docs/customising/collections.md#somop-collections).

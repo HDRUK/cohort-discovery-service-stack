@@ -97,17 +97,17 @@ kubectl -n cohort-discovery rollout restart deployment/cohort-discovery-bunny-sy
 
 [somop](https://github.com/HDRUK/somop) generates synthetic OMOP data from a YAML config that describes the people and their events: how many, their gender and race, and the drugs, conditions, measurements and other records they have. Use it when a collection needs its own data, instead of the same bundle as every other synthetic collection. The data describes no real people.
 
-The stack ships the two omop-lite collections above. No somop collection is on until you add one.
+The stack ships one somop collection, "Vaccine Study Cohort", served from `customisations/somop/simple.yaml` (a copy of `examples/somop/simple.yaml`). It gives 2,750 people, 72% of them female, with Pfizer, Moderna and AstraZeneca COVID-19 vaccinations. Search for one of the vaccines in the app to see its counts. To turn it off, remove its custodian from `provision.json`.
 
 ### Add one
 
-1. Copy a config into `customisations/somop/`. The stack has an example:
+1. Copy a config into `customisations/somop/`, for example one from `examples/somop/` or somop's own `configs/` (see [Writing a config](#writing-a-config)):
 
     ```bash
-    cp examples/somop/simple.yaml customisations/somop/
+    cp examples/somop/simple.yaml customisations/somop/my-study.yaml
     ```
 
-2. Add a collection that names it to `customisations/provision.json`, under a custodian and host of your choice. [`examples/somop/provision.json`](https://github.com/HDRUK/cohort-discovery-service-stack/blob/main/examples/somop/provision.json) adds a "Vaccine Study" custodian with one collection:
+2. Add a collection that names it to `customisations/provision.json`, under a custodian and host of your choice. The shipped collection looks like this:
 
     ```json
     {
@@ -118,9 +118,8 @@ The stack ships the two omop-lite collections above. No somop collection is on u
     }
     ```
 
-3. Under Tilt, save the files. Tilt builds the somop image the first time, the provision Job creates the custodian, host and collection, and `bunny-vaccine-study-cohort` generates the data, loads it and starts polling. With Helm, run `helm upgrade` with the regenerated `generated/customisations.values.yaml`, and build the somop image first (see [Supporting services](../deploying/services.md)).
+3. Under Tilt, save the files. The provision Job creates the custodian, host and collection, and the collection's BUNNY pod, `bunny-<collection>`, generates the data, loads it and starts polling. With Helm, run `helm upgrade` with the regenerated `generated/customisations.values.yaml`, and build the somop image first (see [Supporting services](../deploying/services.md)).
 
-`examples/somop/simple.yaml` gives 2,750 people, 72% of them female, with Pfizer, Moderna and AstraZeneca COVID-19 vaccinations. Search for one of the vaccines in the app to see its counts.
 
 ### What happens on start
 
