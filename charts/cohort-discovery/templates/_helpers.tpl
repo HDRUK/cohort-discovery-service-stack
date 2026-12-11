@@ -274,9 +274,9 @@ keycloak-user-{{ . | kebabcase }}
 {{ regexReplaceAll "[^a-z0-9]+" (lower .) "-" | trimAll "-" }}
 {{- end -}}
 
-{{- define "cohort-discovery.syntheticCollections" -}}
+{{- define "cohort-discovery.bunnyCollections" -}}
 {{- $collections := list -}}
-{{- if and .Values.synthetic.enabled .Values.provision.enabled .Values.provision.json -}}
+{{- if and .Values.provision.enabled .Values.provision.json -}}
 {{- range (fromJson .Values.provision.json).custodians -}}
 {{- range .hosts -}}
 {{- $host := include "cohort-discovery.slug" .name -}}
@@ -284,7 +284,16 @@ keycloak-user-{{ . | kebabcase }}
 {{- if and .synthetic .somop -}}
 {{- fail (printf "provision.json: %s sets both synthetic and somop; use one" .name) -}}
 {{- end -}}
-{{- if .somop -}}
+{{- if and .database (or .synthetic .somop) -}}
+{{- fail (printf "provision.json: %s sets database and %s; use one. Mark an existing database's data as synthetic with database.synthetic" .name (ternary "synthetic" "somop" (not (empty .synthetic)))) -}}
+{{- end -}}
+{{- if .database -}}
+{{- if not .database.secret -}}
+{{- fail (printf "provision.json: %s sets database without database.secret, the Secret holding its BUNNY datasource settings" .name) -}}
+{{- end -}}
+{{- $collections = append $collections (dict "slug" (include "cohort-discovery.slug" .name) "host" $host "source" "external" "secret" .database.secret) -}}
+{{- else if not $.Values.synthetic.enabled -}}
+{{- else if .somop -}}
 {{- if .syntheticSize -}}
 {{- fail (printf "provision.json: %s uses somop, so syntheticSize doesn't apply; set the number of people in %s" .name .somop) -}}
 {{- end -}}
@@ -305,4 +314,10 @@ keycloak-user-{{ . | kebabcase }}
 {{- end -}}
 {{- end -}}
 {{ toJson $collections }}
+{{- end -}}
+
+{{- define "cohort-discovery.needsSyntheticDb" -}}
+{{- range include "cohort-discovery.bunnyCollections" . | fromJsonArray -}}
+{{- if ne .source "external" }}true{{ end -}}
+{{- end -}}
 {{- end -}}

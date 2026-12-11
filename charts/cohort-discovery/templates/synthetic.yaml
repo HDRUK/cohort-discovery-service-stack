@@ -1,10 +1,11 @@
-{{- $collections := include "cohort-discovery.syntheticCollections" . | fromJsonArray -}}
+{{- $collections := include "cohort-discovery.bunnyCollections" . | fromJsonArray -}}
 {{- if $collections }}
 {{- $root := . -}}
 {{- $db := include "cohort-discovery.name" (dict "root" . "component" "synthetic-db") -}}
 {{- $somopConfigMap := include "cohort-discovery.name" (dict "root" . "component" "somop") -}}
 {{- $somopCollections := list -}}
 {{- range $collections }}{{ if eq .source "somop" }}{{ $somopCollections = append $somopCollections . }}{{ end }}{{ end -}}
+{{- if include "cohort-discovery.needsSyntheticDb" . }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -87,6 +88,7 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: {{ $db }}-data
+{{- end }}
 {{- if $somopCollections }}
 ---
 apiVersion: v1
@@ -105,6 +107,7 @@ data:
 {{- $hostSecret := printf "bunny-%s" .host }}
 {{- $slug := .slug }}
 {{- $source := .source }}
+{{- $databaseSecret := .secret }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -131,6 +134,7 @@ spec:
       {{- with include "cohort-discovery.imagePullSecrets" $root }}
       {{- . | nindent 6 }}
       {{- end }}
+      {{- if ne .source "external" }}
       initContainers:
         - name: create-database
           image: {{ include "cohort-discovery.image" $root.Values.images.postgres }}
@@ -264,14 +268,21 @@ spec:
               mountPath: /work
               readOnly: true
           {{- end }}
+      {{- end }}
       containers:
         {{- range $taskType := list "a" "b" }}
         - name: bunny-{{ $taskType }}
           image: {{ include "cohort-discovery.image" $root.Values.images.bunny }}
           imagePullPolicy: {{ $root.Values.imagePullPolicy }}
+          {{- if eq $source "external" }}
+          envFrom:
+            - secretRef:
+                name: {{ $databaseSecret }}
+          {{- end }}
           env:
             - name: TASK_API_TYPE
               value: {{ $taskType }}
+            {{- if ne $source "external" }}
             - name: DATASOURCE_DB_DRIVERNAME
               value: postgresql
             - name: DATASOURCE_DB_HOST
@@ -285,6 +296,7 @@ spec:
             - name: DATASOURCE_DB_SCHEMA
               value: omop
             {{- include "cohort-discovery.secretEnv" (dict "root" $root "name" "DATASOURCE_DB_PASSWORD" "key" "synthetic-db-password") | nindent 12 }}
+            {{- end }}
             - name: TASK_API_ENFORCE_HTTPS
               value: "false"
             - name: POLLING_INTERVAL
@@ -305,7 +317,7 @@ spec:
                 secretKeyRef:
                   name: {{ $hostSecret }}
                   key: collection-{{ $slug }}
-            {{- if eq $source "somop" }}
+            {{- if ne $source "omop-lite" }}
             {{- range $table := list "DEATH" "LOCATION" "SPECIMEN" }}
             - name: OMOP_{{ $table }}_ENABLED
               value: "true"

@@ -161,6 +161,19 @@ class NewCollections(unittest.TestCase):
 
         self.assertFalse(body["is_synthetic"])
 
+    def test_a_database_collection_is_not_synthetic_by_default(self):
+        body = create_collection({"name": "Synthetic Collection A", "description": "Real.", "database": {"secret": "cprd-db"}})
+
+        self.assertFalse(body["is_synthetic"])
+
+    def test_a_database_collection_marked_synthetic_is_created_as_synthetic(self):
+        body = create_collection({
+            "name": "Synthetic Collection A", "description": "Synthetic.",
+            "database": {"secret": "cprd-db", "synthetic": True},
+        })
+
+        self.assertTrue(body["is_synthetic"])
+
 
 
 class SecureCookiesOnLocalhost(unittest.TestCase):
