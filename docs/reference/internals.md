@@ -57,9 +57,11 @@ The branding is built into the web image, so `scripts/build-web.sh` has to add `
 The web's `.dockerignore` leaves out `node_modules`, `.next` and `.env*.local` only, so a plain build of `services/web` would also send `.git` and a developer's `.env` into the image. The script prevents this in two steps:
 
 1. `docker buildx build` runs `images/web-context/Dockerfile`, with `services/web` and the branding folder as named build contexts. Its `COPY --exclude` leaves out `.git`, `node_modules`, `.next`, `.env` and `.env.*` at any depth, then copies the branding over `branding/`. Files the stack doesn't supply keep the web's own version. The result comes out as a tar stream.
-2. That stream is piped into `docker build -` as the context for the web's own Dockerfile.
+2. That stream is gzipped and piped into `docker build -` as the context for the web's own Dockerfile.
 
-Both steps run inside BuildKit, so the build behaves the same on macOS, Linux and WSL2 and needs nothing on the host but Docker with buildx. The first build pulls the small `docker/dockerfile` frontend image pinned in `images/web-context/Dockerfile`. BuildKit receives the whole `services/web` folder, `.env` included, but the excluded files never reach a layer or the exported context. `tests/build_web` checks this.
+The gzip step matters. `docker build -` decides whether stdin is a context or a Dockerfile from its first 1024 bytes: it looks for a compression signature, then tries to read a tar header. When the first file in the context needs an extended (PAX) tar header, for example because it has extended attributes such as SELinux labels or `com.apple.provenance`, or a long or non-ASCII name, that header doesn't fit in 1024 bytes. A plain tar is then read as a Dockerfile, and the build fails with `Dockerfile exceeds maximum allowed size` or a Dockerfile parse error. The gzip signature is recognised whatever follows it.
+
+Both steps run inside BuildKit, so the build behaves the same on macOS, Linux and WSL2 and needs nothing on the host but Docker with buildx. The first build pulls the small `docker/dockerfile` frontend image pinned in `images/web-context/Dockerfile`. BuildKit receives the whole `services/web` folder, `.env` included, but the excluded files never reach a layer or the exported context. `tests/build_web` checks this, and also checks that the script builds a context whose first file needs an extended tar header.
 
 ## How pods reach `localhost` URLs
 
