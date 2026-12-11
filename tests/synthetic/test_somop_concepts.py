@@ -80,6 +80,26 @@ class WriteConcepts(unittest.TestCase):
         self.assertEqual(rows["3955321"]["concept_name"], "Pfizer - SARS-CoV-2 vaccine")
         self.assertEqual(rows["8532"]["concept_name"], "somop concept 8532")
 
+    def test_names_come_from_concept_name_keys_before_comments(self):
+        self.config.write_text("""\
+specimen:
+  items:
+    - concept_id: 4332531 # comment name
+      concept_name: Urine cytologic material
+      p: 0.40
+    - concept_name: "Upper respiratory tract cytologic material"
+      concept_id: 4006635
+      unit_concept_id: 8554
+      p: 0.20
+""")
+        write_table(self.data_dir, "SPECIMEN", [["specimen_concept_id"], ["4332531"], ["4006635"]])
+
+        somop_concepts.write_concepts(self.config, self.data_dir)
+
+        rows = concepts(self.data_dir)
+        self.assertEqual(rows["4332531"]["concept_name"], "Urine cytologic material")
+        self.assertEqual(rows["4006635"]["concept_name"], "Upper respiratory tract cytologic material")
+
     def test_rows_match_the_layout_omop_lite_loads(self):
         write_table(self.data_dir, "DRUG_EXPOSURE", [["drug_concept_id"], ["3955321"]])
 

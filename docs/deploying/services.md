@@ -53,8 +53,8 @@ With provisioning on, `synthetic.enabled` adds one Postgres (`images.postgres`) 
 
 ```bash
 REGISTRY=registry.example.org/cohort-discovery
-docker build -t $REGISTRY/somop:391830b -f images/somop/Dockerfile services/somop
-docker push $REGISTRY/somop:391830b
+docker build -t $REGISTRY/somop:6970758 -f images/somop/Dockerfile services/somop
+docker push $REGISTRY/somop:6970758
 ```
 
 and set `images.somop.repository` to `$REGISTRY/somop`. Tilt builds it for you. Turn it off for a real service. [Internals](../reference/internals.md) has the details.

@@ -107,6 +107,7 @@ data:
 {{- $hostSecret := printf "bunny-%s" .host }}
 {{- $slug := .slug }}
 {{- $source := .source }}
+{{- $bunnyImage := dict "repository" $root.Values.images.bunny.repository "tag" .bunnyTag }}
 {{- $databaseSecret := .secret }}
 ---
 apiVersion: apps/v1
@@ -272,7 +273,7 @@ spec:
       containers:
         {{- range $taskType := list "a" "b" }}
         - name: bunny-{{ $taskType }}
-          image: {{ include "cohort-discovery.image" $root.Values.images.bunny }}
+          image: {{ include "cohort-discovery.image" $bunnyImage }}
           imagePullPolicy: {{ $root.Values.imagePullPolicy }}
           {{- if eq $source "external" }}
           envFrom:
@@ -300,7 +301,7 @@ spec:
             - name: TASK_API_ENFORCE_HTTPS
               value: "false"
             - name: POLLING_INTERVAL
-              value: {{ $root.Values.synthetic.bunny.pollingInterval | quote }}
+              value: {{ index $root.Values.synthetic.bunny.pollingInterval $taskType | quote }}
             - name: LOW_NUMBER_SUPPRESSION_THRESHOLD
               value: {{ $root.Values.synthetic.bunny.lowNumberSuppressionThreshold | quote }}
             - name: ROUNDING_TARGET
