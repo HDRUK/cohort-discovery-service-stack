@@ -151,13 +151,25 @@ if KEYCLOAK_ENABLED and os.path.exists('customisations/provision.json'):
         labels=['init'],
         resource_deps=['api', 'keycloak'],
     )
-    synthetic_collections = [
-        slug(collection['name'])
+    provisioned_collections = [
+        collection
         for custodian in decode_json(read_file('customisations/provision.json'))['custodians']
         for host in custodian.get('hosts', [])
         for collection in host.get('collections', [])
-        if collection.get('synthetic', False) or collection.get('somop')
     ]
+    synthetic_collections = [
+        slug(collection['name'])
+        for collection in provisioned_collections
+        if (collection.get('synthetic', False) or collection.get('somop')) and not collection.get('database')
+    ]
+    for collection in provisioned_collections:
+        if collection.get('database'):
+            k8s_resource(
+                'cohort-discovery-bunny-' + slug(collection['name']),
+                new_name='bunny-' + slug(collection['name']),
+                labels=['collections'],
+                resource_deps=['provision'],
+            )
     if synthetic_collections:
         k8s_resource('cohort-discovery-synthetic-db', new_name='synthetic-db', labels=['synthetic'])
     for collection in synthetic_collections:

@@ -1,6 +1,6 @@
 # Collections
 
-`customisations/provision.json` lists the custodians, collection hosts and collections the stack creates. The provision Job creates them through the API, shares each collection with its workgroups and makes it active, so researchers in those workgroups can query it straight away. Collections marked `synthetic` or `somop` also get a BUNNY serving made-up data.
+`customisations/provision.json` lists the custodians, collection hosts and collections the stack creates. The provision Job creates them through the API, shares each collection with its workgroups and makes it active, so researchers in those workgroups can query it straight away. Collections marked `synthetic` or `somop` also get a BUNNY serving made-up data, and collections with a `database` get a BUNNY querying an OMOP database you already have.
 
 ## `provision.json`
 
@@ -37,8 +37,10 @@
 | `…collections[].workgroups` | No | The workgroups that can query it. Each must exist (see [Workgroups](identity-and-access.md#workgroups)), or the run stops before creating anything |
 | `…collections[].synthetic` | No | `true` serves the collection from synthetic data. Default `false` |
 | `…collections[].syntheticSize` | No | The synthetic bundle: 100, 1000 or 1001 people. Default `synthetic.defaultSize` (100). Any other value fails the install |
-| `…collections[].bunnyVersion` | No | The BUNNY image tag for this collection's BUNNYs, such as `1.9.8`. Default `images.bunny.tag`. Use it to run collections on different BUNNY versions. Older BUNNYs, such as 1.7.0, don't read the `OMOP_*_ENABLED` settings, so keep them on omop-lite collections: a somop collection on one can't answer queries on deaths, locations or specimens |
+| `…collections[].bunnyVersion` | No | The BUNNY image tag for this collection's BUNNYs, such as `1.9.8`. Default `images.bunny.tag`. Use it to run collections on different BUNNY versions. Older BUNNYs, such as 1.7.0, don't read the `OMOP_*_ENABLED` settings, so keep them on omop-lite collections: a somop or `database` collection on one can't answer queries on deaths, locations or specimens |
 | `…collections[].somop` | No | A somop config in `customisations/somop/`, such as `simple.yaml`. The collection is served from data generated from it. Use it in place of `synthetic`, not with it. See [somop collections](#somop-collections) |
+| `…collections[].database.secret` | No | A Secret in the release namespace holding the BUNNY datasource settings for an existing OMOP database. The collection is served from that database. Use it in place of `synthetic` and `somop`, not with them. See [Existing OMOP databases](#existing-omop-databases) |
+| `…collections[].database.synthetic` | No | `true` marks a `database` collection as synthetic in the app. Default `false` |
 
 Records are matched by name, so the Job can run again without changing anything. It **never deletes or renames** anything, and never takes a workgroup away from a collection: do that in the app. Renaming an entry in the file creates a new record.
 
@@ -157,3 +159,81 @@ kubectl -n cohort-discovery exec cohort-discovery-synthetic-db-0 -- dropdb --use
 ```
 
 To force a reload without changing the config, drop the database and restart the BUNNY, as for the other synthetic collections.
+
+## Existing OMOP databases
+
+A collection can be served from an OMOP CDM database that is already loaded, such as a custodian's own, or one you generated with somop's `load` command. The stack runs the collection's BUNNYs against it, and the provision Job does everything else as for any collection: it creates the custodian, host and collection, shares it with its workgroups, makes it active and runs its distributions. **The stack only reads the database.** It never creates, loads or changes anything in it.
+
+### Add one
+
+1. Create a Secret in the release namespace holding the connection. For Postgres, pipe a URI into `scripts/database-secret.py`. It reads the URI from stdin, so the password stays out of your shell history:
+
+    ```bash
+    read -rs DATABASE_URI && echo "$DATABASE_URI" | scripts/database-secret.py cprd-db; unset DATABASE_URI
+    ```
+
+    Type or paste `postgresql://user:password@host:5432/database?schema=public`, then press Enter. Percent-encode any `@`, `:` or `/` in the user or password. The port defaults to 5432 and the schema to `public`. Add `--namespace` for a namespace other than `cohort-discovery`, and `--context` for a kubectl context other than the current one.
+
+    The Secret's keys are BUNNY's own settings, loaded into both BUNNYs as they are. For any other database BUNNY supports, such as SQL Server, create it with those keys yourself:
+
+    ```bash
+    kubectl -n cohort-discovery create secret generic cprd-db \
+      --from-literal=DATASOURCE_DB_DRIVERNAME=mssql \
+      --from-literal=DATASOURCE_DB_HOST=omop.example.com \
+      --from-literal=DATASOURCE_DB_PORT=1433 \
+      --from-literal=DATASOURCE_DB_DATABASE=omop \
+      --from-literal=DATASOURCE_DB_SCHEMA=dbo \
+      --from-literal=DATASOURCE_DB_USERNAME=reader \
+      --from-literal=DATASOURCE_DB_PASSWORD="$DATABASE_PASSWORD"
+    ```
+
+2. Add a collection that names the Secret to `customisations/provision.json`:
+
+    ```json
+    {
+      "name": "CPRD CKD",
+      "description": "Synthetic CPRD-shaped OMOP data generated by somop. It describes no real people.",
+      "database": { "secret": "cprd-db", "synthetic": true },
+      "workgroups": ["UK-RESEARCH"]
+    }
+    ```
+
+    Leave out `"synthetic": true` for real data.
+
+3. Under Tilt, save the file. The provision Job creates the collection and `bunny-cprd-ckd` starts polling. With Helm, run `helm upgrade` with the regenerated `generated/customisations.values.yaml`.
+
+Until the Secret exists, the BUNNY pod waits in `CreateContainerConfigError`, and starts once you create it. If you change the Secret, restart the BUNNY so it reads the change:
+
+```bash
+kubectl -n cohort-discovery rollout restart deployment/cohort-discovery-bunny-cprd-ckd
+```
+
+### Reaching the database
+
+The BUNNY connects from inside the cluster, so the host in the Secret must resolve and be reachable from a pod:
+
+- **A database on your machine**, under Rancher Desktop or Docker Desktop: use `host.docker.internal` and the port it's published on, not `localhost`. A database inside the same cluster: use its Service name.
+- **A database elsewhere**: the cluster needs a network route to it and the database must accept the connection. Give the BUNNY a read-only user that can read the OMOP schema, and nothing else.
+
+Check the connection from a pod before adding the collection:
+
+```bash
+kubectl -n cohort-discovery run pg-check --rm -it --restart=Never --image=postgres:16 -- \
+  pg_isready --host=host.docker.internal --port=5432
+```
+
+### What it serves
+
+- Both BUNNYs read the deaths, locations and specimens tables (`OMOP_*_ENABLED`), as on somop collections. They're in OMOP CDM 5.3 and 5.4.
+- The suppression and rounding settings under `synthetic.bunny` apply to these BUNNYs too. **For real data, check them against the custodian's disclosure rules before you add the collection.** See [Personal data](../data-protection/personal-data-inventory.md).
+- BUNNY queries the database directly, so query and distribution times grow with its size. On a large database, watch `bunny-b`'s first distribution run, and raise `synthetic.bunnyResources` if it runs out of memory.
+
+### Remove one
+
+Delete the collection in the app, remove it from `provision.json` and delete its Secret:
+
+```bash
+kubectl -n cohort-discovery delete secret cprd-db
+```
+
+The database itself is untouched.

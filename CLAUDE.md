@@ -103,6 +103,7 @@ scripts/customisations-values.sh      # customisations/ -> generated/customisati
 helm lint charts/cohort-discovery -f generated/secrets.values.yaml -f generated/customisations.values.yaml
 python3 -m unittest discover -s tests/provision   # provisioner tests, standard library only
 python3 -m unittest discover -s tests/synthetic   # somop concept-stub tests, standard library only
+python3 -m unittest discover -s tests/database_secret   # external-database Secret script tests, standard library only
 python3 -m unittest discover -s tests/build_web   # web build-context tests, need docker buildx
 export GITHUB_TOKEN=$(gh auth token)  # the API image build needs it
 tilt up                               # the whole stack, local contexts only

@@ -106,11 +106,11 @@ The web's server reads `API_BASE_URL` at run time: the chart sets it from `api.a
 
 | Value | Default | What |
 |---|---|---|
-| `synthetic.enabled` | `true` | Run a BUNNY for each synthetic collection in `provision.json` |
+| `synthetic.enabled` | `true` | Run a BUNNY for each synthetic collection in `provision.json`. Collections with a `database` get their BUNNY either way |
 | `synthetic.defaultSize` | `100` | The synthetic bundle when a collection has no `syntheticSize` |
-| `synthetic.bunny.pollingInterval.a`, `.pollingInterval.b`, `.lowNumberSuppressionThreshold`, `.roundingTarget` | `5`, `20`, `10`, `10` | See [Collections](../customising/collections.md#synthetic-collections) |
+| `synthetic.bunny.pollingInterval.a`, `.pollingInterval.b`, `.lowNumberSuppressionThreshold`, `.roundingTarget` | `5`, `20`, `10`, `10` | Every BUNNY the stack runs, including those for [existing databases](../customising/collections.md#existing-omop-databases). See [Collections](../customising/collections.md#synthetic-collections) |
 | `synthetic.storageSize`, `synthetic.storageClassName` | `5Gi`, cluster default | The synthetic Postgres's volume |
-| `synthetic.resources`, `synthetic.bunnyResources`, `synthetic.loadResources` | | The Postgres, the BUNNYs, and the init containers that load the data |
+| `synthetic.resources`, `synthetic.bunnyResources`, `synthetic.loadResources` | | The Postgres, every BUNNY the stack runs, and the init containers that load the data |
 | `synthetic.generateResources` | 2Gi memory limit | The init container that runs somop. See [somop collections](../customising/collections.md#somop-collections) |
 | `somop.configs` | `{}` | somop configs by file name. Filled from `customisations/somop/*.yaml` by `scripts/customisations-values.sh` |
 

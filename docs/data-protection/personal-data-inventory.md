@@ -35,6 +35,7 @@ Compiled 2026-11-12 for H1, from the API at `v1.17.0` (the version the stack pin
 | Map tiles and help videos | OpenStreetMap; YouTube embeds | web `src/config/map.ts`, `src/utils/youtube.ts` | **Yes**: IP and user agent to OpenStreetMap; IP and possibly cookies to YouTube | Set by the third party |
 | User list with identities, searchable by name and email | `GET /api/v1/users`, gated by policy | `app/Http/Controllers/Api/V1/UserController.php` | To authorised callers | n/a |
 | Generated passwords printed by the user import commands | Operator's terminal | `app/Console/Commands/ImportUsersFromCsv.php`, `ImportAdminUsers.php` | Terminal and shell history | n/a |
+| Counts and distributions from a collection's OMOP database: patient numbers per query, concept counts and demographic breakdowns, after BUNNY's suppression and rounding. Real patient data when a [`database` collection](../customising/collections.md#existing-omop-databases) points at a real database | Query result and distribution tables | `charts/cohort-discovery/templates/synthetic.yaml`; `synthetic.bunny.lowNumberSuppressionThreshold` and `.roundingTarget` (stack: 10 and 10) | Shown to researchers in the collection's workgroups | Kept with the query or collection |
 | Keycloak users: email, name, password hash, groups and roles; plus sessions and events. The stack's realm has fictional users only | Keycloak `dev-file` store on a PVC that `tilt down` keeps | `charts/cohort-discovery/templates/keycloak.yaml`, `customisations/keycloak/realm.json` | No | Until the volume is deleted |
 
 ## Not found
@@ -51,3 +52,4 @@ No analytics or error-tracking service (Sentry, Google Analytics, Hotjar and sim
 - How are erasure and access requests handled? User deletion is a stub, `request_audits` keeps IP and payload after deletion, and users can't export their own data.
 - Which IdP claims are needed? Is the NHS SDE approval flag a sensitive attribute?
 - Do the YouTube and OpenStreetMap embeds need a cookie or consent notice?
+- For a collection on a real OMOP database, are the stack's suppression and rounding settings (10 and 10) enough for that custodian, and does its agreement cover the counts and distributions the stack stores?

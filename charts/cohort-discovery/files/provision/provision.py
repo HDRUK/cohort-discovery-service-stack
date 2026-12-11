@@ -250,7 +250,10 @@ class Provisioner:
                 "description": collection_plan["description"],
                 "type": "bunny",
                 "host_id": host["id"],
-                "is_synthetic": bool(collection_plan.get("synthetic") or collection_plan.get("somop")),
+                "is_synthetic": bool(
+                    collection_plan.get("synthetic") or collection_plan.get("somop")
+                    or (collection_plan.get("database") or {}).get("synthetic")
+                ),
             })
             self.changed(f"created collection {name}")
         detail = self.api("GET", f"/v1/collections/{collection['id']}")
