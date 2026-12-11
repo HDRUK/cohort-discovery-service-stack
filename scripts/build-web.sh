@@ -26,4 +26,5 @@ docker buildx build \
   --build-context branding="${branding_dir}" \
   --output type=tar,dest=- \
   "${context_dir}" \
+  | gzip -1 \
   | docker build -t "${image_ref}" "$@" -
