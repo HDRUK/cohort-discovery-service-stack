@@ -47,10 +47,10 @@ images:
     tag: 0.9.3
   bunny:
     repository: ghcr.io/health-informatics-uon/hutch/bunny
-    tag: 1.9.8
+    tag: 1.9.9
   somop:
     repository: ghcr.io/hdruk/cohort-discovery-somop
-    tag: "391830b"
+    tag: "6970758"
 
 mysql:
   enabled: true
@@ -247,7 +247,9 @@ synthetic:
   storageSize: 5Gi
   storageClassName: ""
   bunny:
-    pollingInterval: 5
+    pollingInterval:
+      a: 5
+      b: 20
     lowNumberSuppressionThreshold: 10
     roundingTarget: 10
   resources:

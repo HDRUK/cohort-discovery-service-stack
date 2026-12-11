@@ -37,6 +37,7 @@
 | `…collections[].workgroups` | No | The workgroups that can query it. Each must exist (see [Workgroups](identity-and-access.md#workgroups)), or the run stops before creating anything |
 | `…collections[].synthetic` | No | `true` serves the collection from synthetic data. Default `false` |
 | `…collections[].syntheticSize` | No | The synthetic bundle: 100, 1000 or 1001 people. Default `synthetic.defaultSize` (100). Any other value fails the install |
+| `…collections[].bunnyVersion` | No | The BUNNY image tag for this collection's BUNNYs, such as `1.9.8`. Default `images.bunny.tag`. Use it to run collections on different BUNNY versions. Older BUNNYs, such as 1.7.0, don't read the `OMOP_*_ENABLED` settings, so keep them on omop-lite collections: a somop collection on one can't answer queries on deaths, locations or specimens |
 | `…collections[].somop` | No | A somop config in `customisations/somop/`, such as `simple.yaml`. The collection is served from data generated from it. Use it in place of `synthetic`, not with it. See [somop collections](#somop-collections) |
 
 Records are matched by name, so the Job can run again without changing anything. It **never deletes or renames** anything, and never takes a workgroup away from a collection: do that in the app. Renaming an entry in the file creates a new record.
@@ -81,7 +82,7 @@ Settings, under `synthetic` in the values:
 |---|---|---|
 | `enabled` | `true` | Turns synthetic BUNNYs off even when `provision.json` marks collections synthetic |
 | `defaultSize` | `100` | The bundle for collections without `syntheticSize` |
-| `bunny.pollingInterval` | `5` | Seconds between the BUNNYs' polls |
+| `bunny.pollingInterval.a`, `bunny.pollingInterval.b` | `5`, `20` | Seconds between polls for `bunny-a` and `bunny-b` |
 | `bunny.lowNumberSuppressionThreshold` | `10` | Counts below this are reported as 0. See the service docs on [disclosure control](https://hdruk.github.io/cohort-discovery-service-docs/architecture/governance/) |
 | `bunny.roundingTarget` | `10` | Counts are rounded to the nearest multiple |
 
@@ -135,14 +136,14 @@ Each somop collection's pod runs these init containers before its BUNNYs:
 
 **Changing a config reloads its collection.** The checksum is also on the pod, so a changed file rolls the Deployment: under Tilt as soon as you save, and with Helm on the next `helm upgrade`. A restart with an unchanged file keeps the data. Each regeneration dates the records relative to the day it runs, so counts by date can shift between reloads.
 
-**Concept names come from the config's comments.** BUNNY needs a `concept` row for every concept it serves, and somop doesn't write any. The stack writes one per concept ID, with the domain taken from the column it appears in, such as `drug_concept_id` → `Drug`. The name is the comment after the ID in the config (`concept_id: 3955321 # Pfizer - SARS-CoV-2 vaccine`), or `somop concept <id>` without one. The rows have vocabulary `somop`, not the real vocabulary's.
+**Concept names come from the config.** BUNNY needs a `concept` row for every concept it serves, and somop doesn't write any. The stack writes one per concept ID, with the domain taken from the column it appears in, such as `drug_concept_id` → `Drug`. The name is the item's `concept_name`, or else the comment after the ID (`concept_id: 3955321 # Pfizer - SARS-CoV-2 vaccine`), or `somop concept <id>` without either. The rows have vocabulary `somop`, not the real vocabulary's.
 
 ### Writing a config
 
 Start from `examples/somop/simple.yaml` or a config in somop's [`configs/`](https://github.com/HDRUK/somop/tree/main/configs) folder (also at `services/somop/configs/` in this repo). somop's README describes every field. Points that matter in the stack:
 
 - `out_dir` is ignored: the stack chooses where the files go.
-- Comment each `concept_id` with its name, or the app shows `somop concept <id>`.
+- Give each concept a `concept_name` or a comment after its ID, or the app shows `somop concept <id>`.
 - Configs that use `location.prebuilt_file` (`neuro_biomarkers`, `specimen_longitudinal`, `ckd_antibodies_v2`) don't work, because the file they name isn't in somop's repository.
 - Don't use the `CPRD` configs. They are derived from CPRD and are very large.
 - Size matters. Generation runs in the pod each time the config changes, and the data sits in the synthetic Postgres. Up to around 20,000 people fits the default resources. For configs in the hundreds of thousands (`respiratory_asthma_copd`, `conditions`) raise `synthetic.generateResources`, `synthetic.loadResources` and `synthetic.storageSize`. Configs in the millions (`symptoms`, `massive_dataset`) are too big for a laptop.
